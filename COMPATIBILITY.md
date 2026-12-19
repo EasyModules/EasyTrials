@@ -19,6 +19,12 @@ The launch macro is marked with both the EasyTrials generated-macro flag and the
 
 ### D&D 5e 6.x roll compatibility
 
+Targeted 6.0.6 fixes (19 November 2026) now await asynchronous native D20 evaluation,
+reject 6.x cancellation/errors without a simplified replacement roll, and guard
+duplicate in-flight clicks locally. Forty-six offline contracts pass. These execute
+the module with mocked boundaries, not a Foundry world or the full dnd5e rules engine.
+Manifest `verified` remains unchanged; see [evidence and pending checks](docs/DND606_VALIDATION.md).
+
 EasyTrials includes a compatibility path for D&D 5e 6.x that builds saving throws and skill checks with the system's `D20RollModificationField.combineFields(...)` pipeline. A functional Foundry regression pass is pending before that system version is marked verified. D&D 5e 5.x retains the legacy compatibility path.
 
 ## Update-sensitive areas

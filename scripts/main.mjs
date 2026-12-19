@@ -32,6 +32,7 @@ const SOUND_EFFECTS = Object.freeze({
 const challenges = new Map();
 const applications = new Map();
 const rollingTimeouts = new Map();
+const pendingRolls = new Set();
 
 const ABILITIES = {
   str: "Strength",
@@ -781,11 +782,7 @@ async function evaluateExtraBonus(formula, actor) {
   const safeFormula = /^[+\-]/.test(formula) ? `0 ${formula}` : formula;
   const bonusRoll = new Roll(safeFormula, actor.getRollData?.() ?? {});
 
-  // Dice terms are inherently asynchronous in current Foundry versions. evaluateSync works
-  // for fixed modifiers, but throws "terms that cannot be synchronously
-  // evaluated" as soon as a formula contains 1d4, 2d6, and similar terms.
-  // Always use the asynchronous evaluator for GM bonus formulas.
-  return bonusRoll.evaluate({ async: true });
+  return bonusRoll.evaluate({ allowInteractive: false });
 }
 
 function getRollDiceBreakdown(roll) {
@@ -924,7 +921,8 @@ function getD20ResultData(roll) {
   const d20 = roll?.dice?.find?.(die => Number(die.faces) === 20) ?? roll?.dice?.[0];
   const results = d20?.results ?? [];
   const d20Rolls = results.map(result => Number(result.result)).filter(Number.isFinite);
-  const active = results.find(result => result.active || !result.discarded);
+  const active = results.find(result => result.active === true && !result.discarded)
+    ?? results.find(result => result.active !== false && !result.discarded && !result.rerolled);
   const usedD20 = Number(active?.result ?? d20?.total ?? d20Rolls[0] ?? 0);
   return { d20Rolls, usedD20 };
 }
@@ -1154,12 +1152,10 @@ async function evaluateFastDnd5eRolls(rollConfig, postHook, postData, { callV2=f
   );
   if (!rolls?.length) return null;
 
-  // The standard system workflow awaits Roll#evaluate, which Dice So Nice and
-  // other presentation modules may wrap until their animation is complete.
-  // evaluateSync resolves the actual d20 immediately; the 3D dice are launched
-  // separately after the EasyTrials result has already been synchronized.
+  // Foundry 14 cannot evaluate random dice synchronously. Preserve the configured
+  // native D20 (including its rules/modifiers); presentation is handled separately.
   for (const roll of rolls) {
-    if (!roll._evaluated) roll.evaluateSync();
+    if (!roll._evaluated) await roll.evaluate({ allowInteractive: false });
   }
 
   if (emitHooks) {
@@ -1424,7 +1420,7 @@ async function rollInternally(actor, effectiveRollState, modifier) {
     effectiveRollState.mode === "disadvantage" ? "2d20kl" :
     "1d20";
   return new Roll(`${d20Formula} + ${Number(modifier)}`, actor.getRollData?.() ?? {})
-    .evaluate({ async: true });
+    .evaluate({ allowInteractive: false });
 }
 
 function cloneRollForDiceAnimation(roll, actor) {
@@ -1539,6 +1535,9 @@ async function requestRoll(challengeId, tokenUuid) {
   if (!actor) throw new Error(localize("TOF.CharacterNotFound"));
   if (!game.user.isGM && !actor.isOwner) throw new Error(localize("TOF.NoControl"));
   if (!game.user.isGM && !challenge.rollsUnlocked) throw new Error(localize("TOF.RollsLockedError"));
+  const rollKey = `${challengeId}:${tokenUuid}`;
+  if (pendingRolls.has(rollKey)) return;
+  pendingRolls.add(rollKey);
 
   const showImmediately = Boolean(
     challenge.showResultsImmediately ?? getModuleSetting("showResultsImmediately", true)
@@ -1552,12 +1551,11 @@ async function requestRoll(challengeId, tokenUuid) {
 
   // Instant mode intentionally skips the intermediate "rolling" socket/render.
   // The result is calculated and synchronized directly from the click.
-  if (!showImmediately) {
-    if (game.user.isGM) await handleAsGM(rollingPayload);
-    else game.socket.emit(SOCKET_NAME, rollingPayload);
-  }
-
   try {
+    if (!showImmediately) {
+      if (game.user.isGM) await handleAsGM(rollingPayload);
+      else game.socket.emit(SOCKET_NAME, rollingPayload);
+    }
     const modifier = challenge.testType === "skill"
       ? getSkillModifier(actor, challenge.testKey)
       : getSaveModifier(actor, challenge.testKey);
@@ -1582,8 +1580,12 @@ async function requestRoll(challengeId, tokenUuid) {
         { emitHooks: false }
       );
     } catch (systemRollError) {
+      if (usesDnd5eV6RollModel()) throw systemRollError;
       console.warn(`${MODULE_ID} | Fast dnd5e roll workflow failed; using internal fallback.`, systemRollError);
     }
+    // An empty native result can mean that a pre-roll/configuration hook cancelled
+    // the roll. On 6.x neither cancellation nor a missing API permits a plain-d20 reroll.
+    if (!roll && usesDnd5eV6RollModel()) throw new Error(localize("TOF.NativeRollNotCompleted"));
     if (!roll) roll = await rollInternally(actor, effectiveRollState, modifier);
 
     // The GM bonus is evaluated independently so its formula and exact result can
@@ -1629,6 +1631,8 @@ async function requestRoll(challengeId, tokenUuid) {
       else game.socket.emit(SOCKET_NAME, cancelPayload);
     }
     throw error;
+  } finally {
+    pendingRolls.delete(rollKey);
   }
 }
 

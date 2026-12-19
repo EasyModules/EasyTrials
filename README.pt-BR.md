@@ -97,6 +97,10 @@ O alias legado `game.trialsOfFate` continua disponível para compatibilidade com
 
 ## Compatibilidade
 
+As correções locais direcionadas ao dnd5e 6.0.6 têm 46 testes offline, incluindo
+avaliação assíncrona do D20 nativo e cancelamento sem rolagem substituta.
+A validação funcional no Foundry continua pendente; veja [as evidências e o roteiro](docs/DND606_VALIDATION.md).
+
 O EasyTrials oferece suporte ao Foundry VTT v13.351 até v14 e é verificado no v14.367 com D&D 5e 5.3.3. Há um caminho de compatibilidade D&D 5e 6.x incluído, aguardando regressão no Foundry. O suporte ao Dice So Nice é opcional e detectado em tempo de execução.
 
 O módulo usa APIs públicas de configurações, sockets, macros, documentos e aplicações do Foundry. Grandes atualizações do Foundry ou D&D 5e devem passar por testes de regressão antes de aumentarmos as versões verificadas.

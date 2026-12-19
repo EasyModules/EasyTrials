@@ -2,6 +2,7 @@
   "TOF.Title": "Trials of Fate",
   "TOF.Launch": "Start Trial",
   "TOF.Roll": "Roll",
+  "TOF.NativeRollNotCompleted": "The native dnd5e roll was cancelled or could not be configured. No replacement roll was made.",
   "TOF.Waiting": "Waiting",
   "TOF.Rolling": "Rolling",
   "TOF.Success": "Success",

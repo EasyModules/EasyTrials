@@ -2,7 +2,7 @@
   "id": "easy-trials",
   "title": "EasyTrials",
   "description": "Cinematic saving throws, skill checks, and group checks for D&D 5e, with synchronized cards, GM controls, detailed roll summaries, and immersive audio.",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "authors": [
     {
       "name": "EasyModules",
@@ -11,7 +11,7 @@
   ],
   "compatibility": {
     "minimum": "13.351",
-    "verified": "14.367"
+    "verified": "14.371"
   },
   "esmodules": [
     "scripts/main.mjs"
@@ -38,7 +38,7 @@
         "type": "system",
         "compatibility": {
           "minimum": "5.3.0",
-          "verified": "5.3.3"
+          "verified": "6.1.1"
         }
       }
     ],
@@ -46,9 +46,7 @@
       {
         "id": "dice-so-nice",
         "type": "module"
-      }
-    ],
-    "recommends": [
+      },
       {
         "id": "easy-modules",
         "type": "module",
@@ -65,7 +63,7 @@
   "changelog": "CHANGELOG.md",
   "url": "https://github.com/EasyModules/EasyTrials",
   "manifest": "https://github.com/EasyModules/EasyTrials/releases/latest/download/module.json",
-  "download": "https://github.com/EasyModules/EasyTrials/releases/download/v1.0.3/easy-trials.zip",
+  "download": "https://github.com/EasyModules/EasyTrials/releases/download/v1.0.4/easy-trials.zip",
   "bugs": "https://github.com/EasyModules/EasyTrials/issues",
   "protected": false
 }
